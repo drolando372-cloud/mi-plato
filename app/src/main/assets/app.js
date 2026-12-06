@@ -17,7 +17,9 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const DOW=['D','L','M','X','J','V','S'];
 
 const MEALS=[['des','Desayuno'],['mm','Media mañana'],['alm','Almuerzo'],['mer','Merienda'],['cen','Cena'],['dor','Antes de dormir']];
-const GROUPS=[['cer','Cereales, raíces y plátanos'],['fv','Frutas y verduras'],['lac','Lácteos'],['pro','Carnes, huevos y leguminosas'],['gra','Grasas'],['azu','Azúcares']];
+const GROUP6=[['cer','Cereales, raíces y plátanos'],['fv','Frutas y verduras'],['lac','Lácteos'],['pro','Carnes, huevos y leguminosas'],['gra','Grasas'],['azu','Azúcares']];
+const GROUPS=GROUP6.concat([['beb','Bebidas'],['sup','Suplementos']]);
+const FAMN={rec:'Recipiente personal (500 ml)',vas:'Vaso personal (250 ml)',pal:'Palma de la mano',pun:'Puño',cda:'Cucharada sopera (15 ml)',cdta:'Cucharadita (5 ml)',ud:'Unidades y porciones',old:'Otras porciones'};
 const ACT={sed:['Sedentario (casi sin ejercicio)',1.2],lig:['Ligero (1–3 días por semana)',1.375],mod:['Moderado (3–5 días por semana)',1.55],alto:['Alto (6–7 días por semana)',1.725],muy:['Muy alto (doble jornada o trabajo físico)',1.9]};
 
 /* ---------- datos ---------- */
@@ -35,10 +37,10 @@ function clean(raw){
     profile:{done:!!pr.done,sex:pr.sex==='f'?'f':'m',age:num(pr.age,D.age,18,90),height:num(pr.height,D.height,120,230),weight:num(pr.weight,D.weight,35,250),
       activity:ACT[pr.activity]?pr.activity:D.activity,surplus:num(pr.surplus,D.surplus,0,600),prot:num(pr.prot,D.prot,1.4,2)},
     log:list(raw.log).map(e=>({id:sid(e.id),date:isDate(e.date)?e.date:today(),meal:MEALS.some(m=>m[0]===e.meal)?e.meal:'des',
-      name:String(e.name||'Alimento').slice(0,80),fid:String(e.fid||'').slice(0,40),g:num(e.g,0,0,5000),
+      name:String(e.name||'Alimento').slice(0,80),fid:String(e.fid||'').slice(0,40),g:num(e.g,0,0,10000),u:e.u==='ml'?'ml':'g',m:String(e.m||'').slice(0,70),
       k:num(e.k,0,0,10000),p:num(e.p,0,0,1000),f:num(e.f,0,0,1000),c:num(e.c,0,0,2000),grp:grpOk(e.grp)})),
     customs:list(raw.customs).map(x=>({id:sid(x.id),name:String(x.name||'Alimento').slice(0,60),grp:grpOk(x.grp),
-      k:num(x.k,0,0,900),p:num(x.p,0,0,100),f:num(x.f,0,0,100),c:num(x.c,0,0,100),por:[[String((x.por&&x.por[0]&&x.por[0][0])||'1 porción').slice(0,30),num(x.por&&x.por[0]&&x.por[0][1],100,1,2000)]],s:'U'})),
+      k:num(x.k,0,0,900),p:num(x.p,0,0,100),f:num(x.f,0,0,100),c:num(x.c,0,0,100),por:[[String((x.por&&x.por[0]&&x.por[0][0])||'1 porción').slice(0,30),num(x.por&&x.por[0]&&x.por[0][1],100,1,2000)]],u:x.u==='ml'?'ml':'g',s:x.s==='L'?'L':'U'})),
     fav:Array.isArray(raw.fav)?raw.fav.map(String).slice(0,300):[],
     weights:list(raw.weights).map(w=>({date:isDate(w.date)?w.date:today(),kg:num(w.kg,70,35,250)})).sort((a,b)=>a.date.localeCompare(b.date)),
     water:Object.fromEntries(Object.entries(obj(raw.water)).filter(([d])=>isDate(d)).map(([d,v])=>[d,num(v,0,0,10000)])),
@@ -123,12 +125,12 @@ function dayView(date){
   for(const[k,name]of MEALS){
     const me=es.filter(e=>e.meal===k),s=sum(me),need=k==='dor'?30:t.perMeal,time=db.rem.times[k];
     h+=`<section class="meal"><div class="mh"><div><b>${name}</b><span class="mut">${time} · ${nf(s.k)} kcal</span></div><div class="mr">${me.length?`<span class="pill ${s.p>=need?'ok':'low'}">${r0(s.p)} g prot.</span>`:`<span class="pill">meta ≥ ${need} g prot.</span>`}<button class="add" data-add="${k}" aria-label="Agregar a ${name}">+</button></div></div>`;
-    h+=me.map(e=>`<div class="ent" data-ent="${e.id}"><div><b>${esc(e.name)}</b><div class="mut">${e.g?nf(e.g)+' g · ':''}P ${r0(e.p)} · C ${r0(e.c)} · G ${r0(e.f)}</div></div><span>${r0(e.k)} kcal</span></div>`).join('');
+    h+=me.map(e=>`<div class="ent" data-ent="${e.id}"><div><b>${esc(e.name)}</b><div class="mut">${e.m?esc(e.m)+' · ':''}${e.g?nf(e.g)+(e.u==='ml'?' ml':' g')+' · ':''}P ${r0(e.p)} · C ${r0(e.c)} · G ${r0(e.f)}</div></div><span>${r0(e.k)} kcal</span></div>`).join('');
     if(!me.length&&yest.some(e=>e.meal===k))h+=`<button class="sm rep" data-repeat="${k}">Repetir lo de ayer</button>`;
     h+='</section>';
   }
   const on=new Set(es.flatMap(e=>e.grp));
-  h+=`<section class="card"><h2 style="margin-top:0">Plato saludable</h2><div class="chips">${GROUPS.map(([k,n])=>`<span class="chip ${on.has(k)?'on':''}">${n}</span>`).join('')}</div><div class="mut" style="margin-top:8px">Las guías alimentarias de Colombia piden variedad de los seis grupos cada día.</div></section>`;
+  h+=`<section class="card"><h2 style="margin-top:0">Plato saludable</h2><div class="chips">${GROUP6.map(([k,n])=>`<span class="chip ${on.has(k)?'on':''}">${n}</span>`).join('')}</div><div class="mut" style="margin-top:8px">Las guías alimentarias de Colombia piden variedad de los seis grupos cada día.</div></section>`;
   return h;
 }
 function vDia(){
@@ -178,12 +180,12 @@ function foodsList(){
   else if(A.flt==='rec')l=recents();
   else l=allFoods();
   if(A.grp)l=l.filter(f=>f.grp.includes(A.grp));
-  return l.slice(0,80);
+  return l.slice(0,300);
 }
 function resultsHtml(){
   const l=foodsList();
   if(!l.length)return`<div class="mut" style="padding:14px 4px">${A.flt==='fav'?'Aún no tienes favoritos. Toca la estrella de un alimento.':A.flt==='rec'?'Todavía no hay recientes.':'Sin resultados. Puedes crear el alimento.'}</div>`;
-  return l.map(f=>`<div class="fi" data-food="${f.id}"><div><b>${esc(f.name)}</b><span class="src">${SRC[f.s]||''}</span><div class="mut">${f.k} kcal · P ${f.p} · C ${f.c} · G ${f.f} (100 g)</div></div><span class="star" data-fav="${f.id}" aria-label="Favorito">${db.fav.includes(f.id)?'★':'☆'}</span></div>`).join('');
+  return l.map(f=>`<div class="fi" data-food="${f.id}"><div><b>${esc(f.name)}</b><span class="src">${SRC[f.s]||''}${f.q?' · '+f.q:''}</span><div class="mut">${f.k} kcal · P ${f.p} · C ${f.c} · G ${f.f} (100 ${f.u||'g'})</div></div><span class="star" data-fav="${f.id}" aria-label="Favorito">${db.fav.includes(f.id)?'★':'☆'}</span></div>`).join('');
 }
 function openAdd(meal){
   A={meal,date:viewDate(),q:'',grp:'',flt:recents().length?'rec':'all'};renderAdd();
@@ -194,34 +196,55 @@ function renderAdd(){
   <div class="chips" style="margin:10px 0">${fl('rec','Recientes')}${fl('fav','★ Favoritos')}${fl('all','Todos')}${GROUPS.map(([k,n])=>`<button class="chip ${A.grp===k?'on':''}" data-grp="${k}">${n}</button>`).join('')}</div>
   <div id="results">${resultsHtml()}</div><div class="row" style="margin-top:12px"><button data-act="newfood">+ Crear alimento</button><button data-act="quick">Entrada rápida</button></div>`);
 }
-const grams=()=>(A.gr!==''&&+A.gr>0)?+A.gr:A.food.por[A.port][1]*A.qty;
+const unit=f=>f.u==='ml'?'ml':'g';
+function measuresOf(f){
+  const out=(f.m||[]).map(x=>({l:x[0],a:x[1],v:x[2],fam:x[3],q:x[4],n:NOTES[x[5]]||''}));
+  const have=new Set(out.map(x=>x.l));
+  (f.por||[]).forEach(p=>{if(!have.has(p[0]))out.push({l:String(p[0]),a:+p[1],v:0,fam:'old',q:'',n:''})});
+  return out;
+}
+function defaultMeasure(ms){
+  for(const pref of ['½ recipiente','1 vaso','1 palma','1 cucharada sopera rasa (15 ml)']){const i=ms.findIndex(m=>m.l===pref);if(i>=0)return i}
+  const i=ms.findIndex(m=>/^1 /.test(m.l));return i>=0?i:0;
+}
+const grams=()=>{if(A.gr!==''&&+A.gr>0)return+A.gr;const m=A.ms[A.port];return m?m.a*A.qty:0};
 function prevHtml(){
-  const g=grams(),n=scale(A.food,g),t=targets(db.profile);
-  return`<div class="big">${r0(n.k)} kcal <span class="mut">· ${nf(g)} g</span></div><div class="mut">Proteína ${nf(n.p,1)} g (${r0(n.p/t.prot*100)} % de tu meta) · Carbo. ${nf(n.c,1)} g · Grasas ${nf(n.f,1)} g</div>`;
+  const g=grams(),n=scale(A.food,g),t=targets(db.profile),u=unit(A.food),m=A.ms[A.port],exact=A.gr!==''&&+A.gr>0;
+  if(!g)return`<div class="mut">Elige una medida o escribe la cantidad exacta en ${u}.</div>`;
+  const vol=!exact&&m&&m.v&&u==='g'?` (${nf(m.v*A.qty,1)} ml)`:'';
+  const how=exact?'cantidad exacta':`${esc(m.l)}${A.qty!==1?' × '+nf(A.qty,1):''}`;
+  return`<div class="big">${r0(n.k)} kcal <span class="mut">· ${nf(g,1)} ${u}${vol}</span></div><div class="mut">${how}</div><div class="mut">Proteína ${nf(n.p,1)} g (${r0(n.p/t.prot*100)} % de tu meta) · Carbo. ${nf(n.c,1)} g · Grasas ${nf(n.f,1)} g</div>`+
+    (!exact&&m&&m.q?`<div class="mut" style="margin-top:4px">Confianza de la medida: ${esc(m.q)}${m.n?' · '+esc(m.n):''}</div>`:'');
 }
 function renderDetail(f){
-  A.food=f;A.port=0;A.qty=1;A.gr='';
-  sheet(`<div class="shh"><button class="sm" data-act="back">‹ Volver</button><button class="sm" data-act="close">Cerrar</button></div><h2 style="font-size:19px;text-transform:none;letter-spacing:0;color:var(--ink);margin:0">${esc(f.name)}</h2><div class="mut">${SRC[f.s]||''} · ${f.k} kcal por 100 g</div>
-  <label>Porción</label><div class="chips">${f.por.map((p,i)=>`<button class="chip ${i===0?'on':''}" data-port="${i}">${esc(p[0])} · ${p[1]} g</button>`).join('')}</div>
-  <div class="grid2"><div><label>Cantidad</label><input id="qty" type="number" step="0.5" min="0.5" value="1"></div><div><label>o gramos exactos</label><input id="gr" type="number" step="1" min="1" placeholder="opcional"></div></div>
-  <div class="prev" id="prev">${prevHtml()}</div><div class="row"><button class="pri grow" data-act="doadd">Agregar</button><button data-fav="${f.id}" class="star" id="favbtn">${db.fav.includes(f.id)?'★':'☆'}</button></div>`);
+  const ms=measuresOf(f),u=unit(f);A.food=f;A.ms=ms;A.port=ms.length?defaultMeasure(ms):-1;A.qty=1;A.gr='';
+  const fams=['rec','vas','pal','pun','cda','cdta','ud','old'].filter(k=>ms.some(m=>m.fam===k));
+  const chips=fams.map(k=>`<div class="mut" style="margin:8px 0 4px">${FAMN[k]}</div><div class="chips">${ms.map((m,i)=>m.fam===k?`<button class="chip ${i===A.port?'on':''}" data-port="${i}">${esc(m.l)} · ${nf(m.a,1)} ${u}</button>`:'').join('')}</div>`).join('');
+  const lab=f.grp.some(x=>['sup','beb','azu'].includes(x))?`<p><button class="sm" data-act="label">¿Producto de marca? Usar su etiqueta</button></p>`:'';
+  sheet(`<div class="shh"><button class="sm" data-act="back">‹ Volver</button><button class="sm" data-act="close">Cerrar</button></div><h2 style="font-size:19px;text-transform:none;letter-spacing:0;color:var(--ink);margin:0">${esc(f.name)}</h2><div class="mut">${SRC[f.s]||''}${f.q?' · confianza '+f.q:''} · ${f.k} kcal por 100 ${u} · P ${f.p} · C ${f.c} · G ${f.f}</div>
+  <label>Medida</label>${chips||`<div class="mut">Este alimento aún no trae medidas domésticas: escribe la cantidad exacta en ${u}.</div>`}
+  <div class="grid2"><div><label>Cantidad (veces la medida)</label><input id="qty" type="number" step="0.5" min="0.5" value="1"></div><div><label>o ${u==='ml'?'ml':'gramos'} exactos</label><input id="gr" type="number" step="1" min="1" placeholder="opcional"></div></div>
+  <div class="prev" id="prev">${prevHtml()}</div><div class="row"><button class="pri grow" data-act="doadd">Agregar</button><button data-fav="${f.id}" class="star" id="favbtn">${db.fav.includes(f.id)?'★':'☆'}</button></div>${lab}
+  <details class="inf"><summary>Fuente y notas</summary><div class="mut">${esc(f.fs||SRC[f.s]||'')}${f.obs?'<br>'+esc(f.obs):''}<br>Las medidas son aproximadas: dependen de cuánto llenes el utensilio. Prevalece la etiqueta del producto real.</div></details>`);
 }
-function pushEntry(f,g,meal,date){
-  const n=scale(f,g);db.log.push({id:uid(),date,meal,name:f.name,fid:f.id,g,k:n.k,p:n.p,f:n.f,c:n.c,grp:f.grp});
+function pushEntry(f,g,meal,date,m){
+  const n=scale(f,g);db.log.push({id:uid(),date,meal,name:f.name,fid:f.id,g,u:unit(f),m:m||'',k:n.k,p:n.p,f:n.f,c:n.c,grp:f.grp});
 }
 function openEdit(id){
   const e=db.log.find(x=>x.id===id);if(!e)return;A={edit:e,gr:e.g};
   sheet(`<div class="shh"><h2>${esc(e.name)}</h2><button class="sm" data-act="close">Cerrar</button></div>
-  ${e.g?`<label>Gramos</label><input id="egr" type="number" min="1" step="1" value="${r0(e.g)}"><div class="prev" id="eprev">${r0(e.k)} kcal · P ${nf(e.p,1)} · C ${nf(e.c,1)} · G ${nf(e.f,1)}</div>`:`<div class="prev">${r0(e.k)} kcal · P ${nf(e.p,1)} · C ${nf(e.c,1)} · G ${nf(e.f,1)}</div>`}
+  ${e.g?`<label>${e.u==='ml'?'Mililitros':'Gramos'}</label><input id="egr" type="number" min="1" step="1" value="${r0(e.g)}"><div class="prev" id="eprev">${r0(e.k)} kcal · P ${nf(e.p,1)} · C ${nf(e.c,1)} · G ${nf(e.f,1)}</div>`:`<div class="prev">${r0(e.k)} kcal · P ${nf(e.p,1)} · C ${nf(e.c,1)} · G ${nf(e.f,1)}</div>`}
   <div class="row"><button class="pri grow" data-act="saveedit">Guardar</button><button class="del" data-act="delent">Eliminar</button></div>`);
 }
-function openNew(){
-  sheet(`<div class="shh"><h2>Crear alimento</h2><button class="sm" data-act="back">‹ Volver</button></div><form data-form="newfood">
-  <label>Nombre</label><input name="name" required maxlength="60" placeholder="Ej. Empanada de carne">
-  <label>Grupo</label><select name="grp"><option value="">Sin grupo</option>${GROUPS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
-  <div class="mut" style="margin-top:12px">Valores por 100 g (los trae la etiqueta):</div>
-  <div class="grid2"><div><label>Calorías (kcal)</label><input name="k" type="number" step="any" min="0" max="900" required></div><div><label>Proteína (g)</label><input name="p" type="number" step="any" min="0" max="100" required></div><div><label>Carbohidratos (g)</label><input name="c" type="number" step="any" min="0" max="100" required></div><div><label>Grasas (g)</label><input name="f" type="number" step="any" min="0" max="100" required></div></div>
-  <div class="grid2"><div><label>Porción (nombre)</label><input name="pn" value="1 porción" maxlength="30"></div><div><label>Porción (g)</label><input name="pg" type="number" min="1" max="2000" value="100" required></div></div>
+function openNew(pre){
+  pre=pre||{};A=A||{};A.brand=!!pre.brand;
+  sheet(`<div class="shh"><h2>${pre.brand?'Producto de marca':'Crear alimento'}</h2><button class="sm" data-act="back">‹ Volver</button></div><form data-form="newfood">
+  <label>${pre.brand?'Marca y producto':'Nombre'}</label><input name="name" required maxlength="60" placeholder="${pre.brand?'Ej. Marca X · Proteína sabor vainilla':'Ej. Empanada de carne'}">
+  <div class="grid2"><div><label>Grupo</label><select name="grp"><option value="">Sin grupo</option>${GROUPS.map(([k,n])=>`<option value="${k}" ${pre.grp===k?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div><label>Se mide en</label><select name="u"><option value="g">Gramos (g)</option><option value="ml" ${pre.u==='ml'?'selected':''}>Mililitros (ml)</option></select></div></div>
+  <label>Los valores de la etiqueta son…</label><select name="base"><option value="p100">por 100 g / 100 ml</option><option value="porc" ${pre.brand?'selected':''}>por porción (la que dice la etiqueta)</option></select>
+  <div class="grid2"><div><label>Calorías (kcal)</label><input name="k" type="number" step="any" min="0" required></div><div><label>Proteína (g)</label><input name="p" type="number" step="any" min="0" required></div><div><label>Carbohidratos (g)</label><input name="c" type="number" step="any" min="0" required></div><div><label>Grasas (g)</label><input name="f" type="number" step="any" min="0" required></div></div>
+  <div class="grid2"><div><label>Porción (nombre)</label><input name="pn" value="1 porción" maxlength="30"></div><div><label>Porción (g o ml)</label><input name="pg" type="number" min="1" max="2000" value="100" required></div></div>
   <p><button class="pri" style="width:100%">Guardar y elegir</button></p></form>`);
 }
 function openQuick(){
@@ -238,7 +261,7 @@ function openHow(){
   <p><b>Proteína:</b> ${p.prot} g por kg = <b>${t.prot} g</b>. La posición de la Sociedad Internacional de Nutrición Deportiva (ISSN, 2017) indica 1,4–2,0 g/kg al día para ganar músculo.</p>
   <p><b>Por comida:</b> unos 0,25 g/kg (mínimo 20 g, tope 40 g) = <b>${t.perMeal} g</b>, repartidas cada 3–4 horas. Antes de dormir, 30–40 g de proteína (como la del yogur, la leche o el queso).</p>
   <p><b>Grasas:</b> 25 % de las calorías = <b>${t.fat} g</b>. <b>Carbohidratos:</b> el resto = <b>${t.carb} g</b>.</p>
-  <p class="mut">Agua: 35 ml por kg es una estimación general, no una norma oficial.</p>`);
+  <p><b>Medidas caseras:</b> cada alimento tiene sus propias equivalencias (recipiente de 500 ml, vaso de 250 ml, cucharada de 15 ml, cucharadita de 5 ml, palma, puño o unidades). Nunca se usa «1 ml = 1 g»: el peso depende de la densidad del alimento. Los nutrientes = valor por 100 g (o 100 ml) × cantidad ÷ 100. Las medidas con confianza B o C son aproximadas; si tienes la etiqueta o puedes pesar una vez tu porción habitual, eso prevalece.</p>\n  <p class="mut">Agua: 35 ml por kg es una estimación general, no una norma oficial.</p>`);
 }
 
 /* ---------- eventos ---------- */
@@ -277,12 +300,13 @@ function act(a){
   if(a==='close')closeSheet();
   else if(a==='back'){A?renderAdd():closeSheet()}
   else if(a==='doadd'){
-    const g=grams(),f=A.food,meal=A.meal,date=A.date;pushEntry(f,g,meal,date);const id=db.log[db.log.length-1].id;closeSheet();save();
+    const g=grams(),f=A.food,meal=A.meal,date=A.date;if(!g){toast('Elige una medida o escribe la cantidad');return}const mm=A.ms[A.port],ml=(A.gr!==''&&+A.gr>0)||!mm?'':mm.l+(A.qty!==1?' × '+nf(A.qty,1):'');pushEntry(f,g,meal,date,ml);const id=db.log[db.log.length-1].id;closeSheet();save();
     toast('Agregado: '+f.name,'Deshacer',()=>{db.log=db.log.filter(x=>x.id!==id);save()});
   }
   else if(a==='saveedit'){const e=A.edit,g=+($('#egr')&&$('#egr').value);if(e.g&&g>0){const r=g/e.g;e.k*=r;e.p*=r;e.f*=r;e.c*=r;e.g=g}closeSheet();save()}
   else if(a==='delent'){const b=document.querySelector('[data-act=delent]');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Toca otra vez';return}const id=A.edit.id;db.log=db.log.filter(x=>x.id!==id);closeSheet();save()}
   else if(a==='newfood')openNew();
+  else if(a==='label')openNew({brand:true,grp:A.food.grp[0],u:A.food.u});
   else if(a==='quick')openQuick();
   else if(a==='how')openHow();
   else if(a==='export'){const text=JSON.stringify(db);if(window.Android)window.Android.share(text);else{sheet(`<div class="shh"><h2>Tu copia</h2><button class="sm" data-act="close">Cerrar</button></div><textarea readonly>${esc(text)}</textarea>`)}}
@@ -306,9 +330,10 @@ document.addEventListener('submit',e=>{
     const kg=num(v.kg,0,35,250);if(!kg)return;const t=today(),w=db.weights.find(x=>x.date===t);w?w.kg=kg:db.weights.push({date:t,kg});
     db.weights.sort((a,b)=>a.date.localeCompare(b.date));db.profile.weight=db.weights[db.weights.length-1].kg;save();toast('Peso guardado · metas actualizadas');
   }else if(kind==='newfood'){
-    const k=num(v.k,0,0,900),p=num(v.p,0,0,100),c=num(v.c,0,0,100),fa=num(v.f,0,0,100);
-    if(p+c+fa>100.5){toast('Proteína + carbo. + grasas no pueden pasar de 100 g');return}
-    const food={id:'c'+uid(),name:String(v.name).trim().slice(0,60)||'Alimento',grp:v.grp?[v.grp]:[],k,p,f:fa,c,por:[[String(v.pn||'1 porción').slice(0,30),num(v.pg,100,1,2000)]],s:'U'};
+    const pg=num(v.pg,100,1,2000),r=v.base==='porc'?100/pg:1;
+    const k=num(+v.k*r,0,0,900),p=num(+v.p*r,0,0,100),c=num(+v.c*r,0,0,100),fa=num(+v.f*r,0,0,100);
+    if(p+c+fa>100.5){toast('Proteína + carbo. + grasas no pueden pasar de 100 g por 100 g (revisa si son valores por porción)');return}
+    const food={id:'c'+uid(),name:String(v.name).trim().slice(0,60)||'Alimento',grp:grpOk(v.grp?[v.grp]:[]),k,p,f:fa,c,por:[[String(v.pn||'1 porción').slice(0,30),pg]],u:v.u==='ml'?'ml':'g',s:(A&&A.brand)?'L':'U'};
     db.customs.push(food);try{localStorage.setItem(KEY,JSON.stringify(db))}catch(x){}renderDetail(food);
   }else if(kind==='quick'){
     const q={id:uid(),date:A.date,meal:A.meal,name:String(v.name).trim().slice(0,60)||'Entrada rápida',fid:'',g:0,k:num(v.k,0,0,5000),p:num(v.p,0,0,500),f:num(v.f,0,0,500),c:num(v.c,0,0,800),grp:[]};
