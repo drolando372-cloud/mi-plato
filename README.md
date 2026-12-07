@@ -19,3 +19,6 @@ unos 0,25 g/kg por comida y 30–40 g antes de dormir. Grasas 25 % de las calor�
 
 ## Aún no incluido
 Escáner de códigos de barras, búsqueda en Open Food Facts, fotos de comidas, más alimentos de la TCAC.
+
+## Versión 3.0 · imagen
+Interfaz rediseñada («noche cálida»: anillo calórico con degradado, macros con anillos, gotas de agua, navegación flotante, hojas con animación, gráficos con degradado) y nuevo icono (`logo/mi-plato-icono.svg`; recursos en `app/src/main/res/drawable/ic_back.xml`, `ic_fg.xml`, `ic_mono.xml`). Sin cambios de datos ni de cálculos.

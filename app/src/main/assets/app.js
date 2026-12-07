@@ -85,48 +85,72 @@ function reminders(){
 function schedule(){if(window.Android)window.Android.schedule(JSON.stringify(reminders()))}
 
 /* ---------- componentes ---------- */
-const ICON={hoy:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',dia:'M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12V4z',prog:'M3.5 18.5l6-6 4 4L22 6.9 20.6 5.5l-7.1 7.1-4-4L2 17z',perfil:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z'};
-const ico=k=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="${ICON[k]}"/></svg>`;
+const ICON={
+ hoy:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.4"/>',
+ dia:'<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10.2h17"/>',
+ prog:'<path d="M5.5 20v-7M12 20V5M18.5 20v-10" stroke-width="2.8"/>',
+ perfil:'<circle cx="12" cy="8.2" r="3.8"/><path d="M4.6 20c.8-4 3.8-6 7.4-6s6.6 2 7.4 6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ des:'<path d="M3 18.5h18M6.2 18.5a5.8 5.8 0 0 1 11.6 0M12 4.5v3M4.8 9l1.9 1.9M19.2 9l-1.9 1.9"/>',
+ mm:'<path d="M12 8.2C10 6.6 6 7.2 6 11.8 6 16.2 8.5 20 10.5 20c.8 0 1-.5 1.5-.5s.7.5 1.5.5c2 0 4.5-3.8 4.5-8.2C18 7.2 14 6.6 12 8.2z"/><path d="M12 8.2c0-2 1-3.6 2.6-4.4"/>',
+ alm:'<path d="M5.5 3v6a3 3 0 0 0 6 0V3M8.5 12v9M17.5 21V3c-2.7 1.4-4 4.6-4 8h4"/>',
+ mer:'<path d="M5 9.5h11V14a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9.5zM16 10.5h1.4a2.4 2.4 0 0 1 0 4.8H16M8.4 3.6c0 1 .8 1.2.8 2.3M12.2 3.6c0 1 .8 1.2.8 2.3"/>',
+ cen:'<path d="M3.5 12.5h17a8.5 8.5 0 0 1-17 0zM8 8.8c0-1 .7-1.4.7-2.6M12 8.8c0-1 .7-1.4.7-2.6M16 8.8c0-1 .7-1.4.7-2.6"/>',
+ dor:'<path d="M20 14.6A8.5 8.5 0 1 1 9.4 4a7 7 0 0 0 10.6 10.6z"/>'};
+const ico=(k,cls)=>`<svg viewBox="0 0 24 24" aria-hidden="true"${cls?` class="${cls}"`:''}>${ICON[k]}</svg>`;
+const GCOL={cer:'#f6c25b',fv:'#7ee0a0',lac:'#8ec5ff',pro:'#ff8a78',gra:'#ffd98a',azu:'#ff9ecb',beb:'#6db8ff',sup:'#b79cff'};
+const MCOL={p:'#4ed6c1',c:'#f6c25b',f:'#ff8a78'};
+const BRAND='<svg class="mark" viewBox="0 0 108 108" aria-label="Mi Plato"><defs><clipPath id="mk"><rect width="108" height="108" rx="30"/></clipPath></defs><g clip-path="url(#mk)"><rect width="108" height="108" fill="#F58A4B"/><circle cx="26" cy="20" r="64" fill="#FFB36B" fill-opacity=".6"/><circle cx="104" cy="108" r="58" fill="#D9552C" fill-opacity=".5"/><circle cx="54" cy="57" r="30" fill="#6B2209" fill-opacity=".28"/><circle cx="54" cy="54" r="30" fill="#FFF4E6"/><circle cx="54" cy="54" r="24" fill="#FFFAF3" stroke="#FFD7AE" stroke-width="2"/><g transform="rotate(-34 54 66) translate(54 66) scale(.88) translate(-54 -66)"><path d="M54 66C46.5 58.5 46.5 45 54 35C61.5 45 61.5 58.5 54 66Z" fill="#17A398"/></g><g transform="rotate(34 54 66) translate(54 66) scale(.88) translate(-54 -66)"><path d="M54 66C46.5 58.5 46.5 45 54 35C61.5 45 61.5 58.5 54 66Z" fill="#F0614F"/></g><path d="M54 66C46.5 58.5 46.5 45 54 35C61.5 45 61.5 58.5 54 66Z" fill="#F5A623"/></g></svg>';
 function ring(k,t){const r=70,C=2*Math.PI*r,p=Math.min(1,k/Math.max(t,1));
-  return`<svg class="ring" viewBox="0 0 180 180" role="img" aria-label="${r0(k)} de ${t} kcal"><circle class="rt" cx="90" cy="90" r="${r}"/><circle class="rp" cx="90" cy="90" r="${r}" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 90 90)"/></svg>`}
-const macro=(n,v,t,cls)=>`<div class="card mc"><div class="nm"><span class="dot ${cls}"></span>${n}</div><div class="bar"><i class="${cls}" style="width:${Math.min(100,v/Math.max(t,1)*100).toFixed(0)}%"></i></div><b>${r0(v)}</b> <span class="of">/ ${t} g</span></div>`;
+  return`<svg class="ring" viewBox="0 0 180 180" role="img" aria-label="${r0(k)} de ${t} kcal"><circle class="rt" cx="90" cy="90" r="${r}"/><circle class="rp${k>t*1.05?' over':''}" cx="90" cy="90" r="${r}" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 90 90)"/></svg>`}
+const macro=(n,v,t,cls)=>{const r=24,C=2*Math.PI*r,p=Math.min(1,v/Math.max(t,1));
+  return`<div class="card mc"><div class="mring"><svg viewBox="0 0 60 60"><circle class="t" cx="30" cy="30" r="${r}"/><circle class="v" cx="30" cy="30" r="${r}" stroke="${MCOL[cls]}" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 30 30)"/></svg><span>${r0(v/Math.max(t,1)*100)}%</span></div><div class="nm"><span class="dot ${cls}"></span>${n}</div><div><b>${r0(v)}</b> <span class="of">/ ${t} g</span></div></div>`};
+let gid=0;
 function bars(vals,target,color,labels){
-  const W=320,H=130,pt=10,pb=20,n=vals.length,sl=W/n,bw=sl*.58,max=Math.max(target*1.2,...vals,1),y=v=>pt+(H-pt-pb)*(1-v/max);
-  let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Últimos ${n} días">`;
-  vals.forEach((v,i)=>{const x=sl*i+(sl-bw)/2;s+=`<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,H-pb-y(v)).toFixed(1)}" rx="5" fill="${color}"/><text x="${(x+bw/2).toFixed(1)}" y="${H-5}" text-anchor="middle">${labels[i]}</text>`});
-  return s+`<line x1="0" x2="${W}" y1="${y(target).toFixed(1)}" y2="${y(target).toFixed(1)}" stroke="#ffb870" stroke-dasharray="4 4"/><text x="${W-2}" y="${(y(target)-4).toFixed(1)}" text-anchor="end" style="fill:#ffb870">meta ${r0(target)}</text></svg>`;
+  const W=320,H=140,pt=12,pb=20,n=vals.length,sl=W/n,bw=Math.min(sl*.6,22),max=Math.max(target*1.2,...vals,1),y=v=>pt+(H-pt-pb)*(1-v/max),id='bg'+(++gid);
+  let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Últimos ${n} días"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity=".45"/></linearGradient></defs>`;
+  s+=`<line x1="0" x2="${W}" y1="${H-pb}" y2="${H-pb}" stroke="#ffffff1f"/>`;
+  vals.forEach((v,i)=>{const x=sl*i+(sl-bw)/2,h=Math.max(0,H-pb-y(v));s+=(h>0?`<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(6,bw/2).toFixed(1)}" fill="url(#${id})"/>`:`<rect x="${x.toFixed(1)}" y="${H-pb-3}" width="${bw.toFixed(1)}" height="3" rx="1.5" fill="#ffffff1c"/>`)+`<text x="${(x+bw/2).toFixed(1)}" y="${H-5}" text-anchor="middle">${labels[i]}</text>`});
+  const ty=y(target).toFixed(1),lb='meta '+nf(r0(target));
+  return s+`<line x1="0" x2="${W}" y1="${ty}" y2="${ty}" stroke="${color}" stroke-opacity=".75" stroke-dasharray="3 5" stroke-linecap="round"/><rect x="${W-lb.length*5.6-12}" y="${(ty-17).toFixed(1)}" width="${lb.length*5.6+10}" height="15" rx="7.5" fill="#15110f" stroke="${color}" stroke-opacity=".5"/><text x="${W-7}" y="${(ty-6.5).toFixed(1)}" text-anchor="end" style="fill:${color};font-weight:700">${lb}</text></svg>`;
 }
 function line(pts){
   if(pts.length<2)return'';
-  const W=320,H=130,p=14,t0=parse(pts[0].date).getTime(),span=Math.max(parse(pts[pts.length-1].date).getTime()-t0,6*864e5);
-  const ks=pts.map(q=>q.kg),mn=Math.min(...ks)-.5,mx=Math.max(...ks)+.5,X=q=>p+(W-2*p)*(parse(q.date).getTime()-t0)/span,Y=q=>p+(H-2*p)*(1-(q.kg-mn)/(mx-mn));
-  return`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del peso"><polyline fill="none" stroke="#ffb870" stroke-width="2.5" points="${pts.map(q=>X(q).toFixed(1)+','+Y(q).toFixed(1)).join(' ')}"/>${pts.map(q=>`<circle cx="${X(q).toFixed(1)}" cy="${Y(q).toFixed(1)}" r="3.5" fill="#ffb870"/>`).join('')}<text x="${p}" y="${H-2}">${nf(mn+.5,1)} kg</text><text x="${W-p}" y="${H-2}" text-anchor="end">${nf(mx-.5,1)} kg</text></svg>`;
+  const W=320,H=140,p=16,t0=parse(pts[0].date).getTime(),span=Math.max(parse(pts[pts.length-1].date).getTime()-t0,6*864e5),id='lg'+(++gid);
+  const ks=pts.map(q=>q.kg),mn=Math.min(...ks)-.5,mx=Math.max(...ks)+.5,X=q=>p+(W-2*p)*(parse(q.date).getTime()-t0)/span,Y=q=>p+(H-2*p-8)*(1-(q.kg-mn)/(mx-mn));
+  const pl=pts.map(q=>X(q).toFixed(1)+','+Y(q).toFixed(1)).join(' ');
+  return`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución del peso"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb36b" stop-opacity=".35"/><stop offset="1" stop-color="#ffb36b" stop-opacity="0"/></linearGradient></defs><polygon points="${X(pts[0]).toFixed(1)},${H-14} ${pl} ${X(pts[pts.length-1]).toFixed(1)},${H-14}" fill="url(#${id})"/><polyline fill="none" stroke="#ffb36b" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" points="${pl}"/>${pts.map(q=>`<circle cx="${X(q).toFixed(1)}" cy="${Y(q).toFixed(1)}" r="4" fill="#15110f" stroke="#ffb36b" stroke-width="2.4"/>`).join('')}<text x="${p}" y="${H-2}">${nf(mn+.5,1)} kg</text><text x="${W-p}" y="${H-2}" text-anchor="end">${nf(mx-.5,1)} kg</text></svg>`;
 }
 
 /* ---------- vistas ---------- */
 let tab=db.profile.done?'hoy':'perfil', day=today(), month=today().slice(0,7);
 const viewDate=()=>tab==='hoy'?today():day;
+let lastTab=null;
 function render(){
   $('#nav').innerHTML=[['hoy','Hoy'],['dia','Diario'],null,['prog','Progreso'],['perfil','Perfil']].map(t=>t?`<button data-tab="${t[0]}" class="${t[0]===tab?'on':''}">${ico(t[0])}${t[1]}</button>`:'<div class="gap"></div>').join('');
-  $('#view').innerHTML={hoy:vHoy,dia:vDia,prog:vProg,perfil:vPerfil}[tab]();
+  const v=$('#view');v.className=tab!==lastTab?'enter':'';lastTab=tab;
+  v.innerHTML={hoy:vHoy,dia:vDia,prog:vProg,perfil:vPerfil}[tab]();
 }
 function vHoy(){
   const p=db.profile;
-  return`<header class="top"><div><div class="mut">${esc(cap(fmt(today(),{weekday:'long',day:'numeric',month:'long'})))}</div><h1>Mi Plato</h1></div><div class="goal">Ganar músculo<br><small>${p.surplus?'+'+p.surplus+' kcal sobre tu gasto':'mantenimiento'}</small></div></header>`+
+  const hr=new Date().getHours(),hi=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches';
+  return`<header class="top"><div class="brand">${BRAND}<div><div class="hi">${hi} · ${esc(cap(fmt(today(),{weekday:'short',day:'numeric',month:'short'}).replace('.','')))}</div><h1>Mi Plato</h1></div></div><div class="goal">Ganar músculo<small>${p.surplus?'+'+p.surplus+' kcal al día':'mantenimiento'}</small></div></header>`+
   (p.done?'':'<div class="note" data-tab="perfil">Completa tu perfil para calcular tus metas →</div>')+dayView(today());
 }
 function dayView(date){
   const t=targets(db.profile),es=entriesOn(date),tot=sum(es),rem=t.kcal-tot.k,water=db.water[date]||0;
   let h=`<section class="card kc"><div class="ringbox">${ring(tot.k,t.kcal)}<div class="rc"><b>${nf(Math.abs(rem))}</b><span>${rem>=0?'kcal por comer':'kcal sobre la meta'}</span></div></div><div class="kst"><div><b>${nf(tot.k)}</b><span>consumidas</span></div><div><b>${nf(t.kcal)}</b><span>meta del día</span></div></div></section>`;
   h+=`<div class="macros">${macro('Proteína',tot.p,t.prot,'p')}${macro('Carbo.',tot.c,t.carb,'c')}${macro('Grasas',tot.f,t.fat,'f')}</div>`;
-  h+=`<div class="card wat"><div><b>Agua</b><span class="mut">${nf(water)} / ${nf(t.water)} ml (meta aprox.)</span></div><div class="row"><button class="sm" data-water="-250" aria-label="Quitar 250 ml">−</button><button class="sm pri" data-water="250">+250 ml</button></div></div>`;
+  const dp=water/Math.max(t.water/8,1),drops=[...Array(8)].map((_,i)=>`<svg viewBox="0 0 24 24" class="${dp>=i+1?'on':dp>=i+.5?'half':''}"><path d="M12 3C9 7.2 6.4 10.2 6.4 13.9a5.6 5.6 0 0 0 11.2 0C17.6 10.2 15 7.2 12 3z"/></svg>`).join('');
+  h+=`<div class="card wat"><div><b>Agua</b><div class="drops">${drops}</div><span class="mut">${nf(water)} / ${nf(t.water)} ml (meta aprox.)</span></div><div class="row"><button class="sm" data-water="-250" aria-label="Quitar 250 ml">−</button><button class="sm pri" data-water="250">+250 ml</button></div></div>`;
   h+='<h2>Comidas</h2>';
   const yest=entriesOn(addDays(date,-1));
   for(const[k,name]of MEALS){
     const me=es.filter(e=>e.meal===k),s=sum(me),need=k==='dor'?30:t.perMeal,time=db.rem.times[k];
-    h+=`<section class="meal"><div class="mh"><div><b>${name}</b><span class="mut">${time} · ${nf(s.k)} kcal</span></div><div class="mr">${me.length?`<span class="pill ${s.p>=need?'ok':'low'}">${r0(s.p)} g prot.</span>`:`<span class="pill">meta ≥ ${need} g prot.</span>`}<button class="add" data-add="${k}" aria-label="Agregar a ${name}">+</button></div></div>`;
+    h+=`<section class="meal"><div class="mh"><div><span class="mi">${ico(k)}</span><div><b>${name}</b><span class="mut">${time} · ${nf(s.k)} kcal</span></div></div><div class="mr">${me.length?`<span class="pill ${s.p>=need?'ok':'low'}">${r0(s.p)} g prot.</span>`:`<span class="pill">meta ≥ ${need} g prot.</span>`}<button class="add" data-add="${k}" aria-label="Agregar a ${name}">${ico('plus')}</button></div></div>`;
     h+=me.map(e=>`<div class="ent" data-ent="${e.id}"><div><b>${esc(e.name)}</b><div class="mut">${e.m?esc(e.m)+' · ':''}${e.g?nf(e.g)+(e.u==='ml'?' ml':' g')+' · ':''}P ${r0(e.p)} · C ${r0(e.c)} · G ${r0(e.f)}</div></div><span>${r0(e.k)} kcal</span></div>`).join('');
     if(!me.length&&yest.some(e=>e.meal===k))h+=`<button class="sm rep" data-repeat="${k}">Repetir lo de ayer</button>`;
+    else if(!me.length)h+='<div class="hintline">Toca + para registrar esta comida</div>';
     h+='</section>';
   }
   const on=new Set(es.flatMap(e=>e.grp));
@@ -193,7 +217,7 @@ function foodsList(){
 function resultsHtml(){
   const l=foodsList();
   if(!l.length)return`<div class="mut" style="padding:14px 4px">${A.flt==='fav'?'Aún no tienes favoritos. Toca la estrella de un alimento.':A.flt==='rec'?'Todavía no hay recientes.':'Sin resultados. Puedes crear el alimento.'}</div>`;
-  return l.map(f=>`<div class="fi" data-food="${f.id}"><div><b>${esc(f.name)}</b><span class="src">${SRC[f.s]||''}${f.q?' · '+f.q:''}</span><div class="mut">${f.k} kcal · P ${f.p} · C ${f.c} · G ${f.f} (100 ${f.u||'g'})</div></div><span class="star" data-fav="${f.id}" aria-label="Favorito">${db.fav.includes(f.id)?'★':'☆'}</span></div>`).join('');
+  return l.map(f=>`<div class="fi" data-food="${f.id}"><div><i class="gd" style="background:${GCOL[f.grp[0]]||'#a99c90'}"></i><b>${esc(f.name)}</b><div class="mut">${f.k} kcal · P ${f.p} · C ${f.c} · G ${f.f} (100 ${f.u||'g'}) <span class="src q${esc(String(f.q||'C').charAt(0))}">${SRC[f.s]||''}${f.q?' · '+f.q:''}</span></div></div><span class="star" data-fav="${f.id}" aria-label="Favorito">${db.fav.includes(f.id)?'★':'☆'}</span></div>`).join('');
 }
 function openAdd(meal){
   A={meal,date:viewDate(),q:'',grp:'',flt:recents().length?'rec':'all'};renderAdd();
@@ -201,7 +225,7 @@ function openAdd(meal){
 function renderAdd(){
   const mn=MEALS.find(m=>m[0]===A.meal)[1],fl=(k,n)=>`<button class="chip ${A.flt===k&&!A.grp?'on':''}" data-flt="${k}">${n}</button>`;
   sheet(`<div class="shh"><h2>Agregar a ${mn}</h2><button class="sm" data-act="close">Cerrar</button></div><input id="q" type="search" placeholder="Buscar: arepa, pollo, ajiaco…" value="${esc(A.q)}" autocomplete="off">
-  <div class="chips" style="margin:10px 0">${fl('rec','Recientes')}${fl('fav','★ Favoritos')}${fl('all','Todos')}${GROUPS.map(([k,n])=>`<button class="chip ${A.grp===k?'on':''}" data-grp="${k}">${n}</button>`).join('')}</div>
+  <div class="chips scroll" style="margin:12px 0">${fl('rec','Recientes')}${fl('fav','★ Favoritos')}${fl('all','Todos')}${GROUPS.map(([k,n])=>`<button class="chip ${A.grp===k?'on':''}" data-grp="${k}">${n}</button>`).join('')}</div>
   <div id="results">${resultsHtml()}</div><div class="row" style="margin-top:12px"><button data-act="newfood">+ Crear alimento</button><button data-act="quick">Entrada rápida</button></div>`);
 }
 const unit=f=>f.u==='ml'?'ml':'g';

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432">
+  <!-- fondo del icono adaptativo -->
+  <rect width="108" height="108" fill="#F58A4B"/>
+  <circle cx="26" cy="20" r="64" fill="#FFB36B" fill-opacity=".6"/>
+  <circle cx="104" cy="108" r="58" fill="#D9552C" fill-opacity=".5"/>
+  <!-- primer plano: plato con brote de tres hojas (colores de proteína, carbohidratos y grasas) -->
+  <circle cx="54" cy="57" r="30" fill="#6B2209" fill-opacity=".28"/>
+  <circle cx="54" cy="54" r="30" fill="#FFF4E6"/>
+  <circle cx="54" cy="54" r="24" fill="#FFFAF3" stroke="#FFD7AE" stroke-width="2"/>
+  <g transform="rotate(-34 54 66) translate(54 66) scale(.88) translate(-54 -66)"><path d="M54 66C46.5 58.5 46.5 45 54 35C61.5 45 61.5 58.5 54 66Z" fill="#17A398"/></g>
+  <g transform="rotate(34 54 66) translate(54 66) scale(.88) translate(-54 -66)"><path d="M54 66C46.5 58.5 46.5 45 54 35C61.5 45 61.5 58.5 54 66Z" fill="#F0614F"/></g>
+  <path d="M54 66C46.5 58.5 46.5 45 54 35C61.5 45 61.5 58.5 54 66Z" fill="#F5A623"/>
+</svg>
