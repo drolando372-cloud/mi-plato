@@ -19,7 +19,7 @@ const DOW=['D','L','M','X','J','V','S'];
 const MEALS=[['des','Desayuno'],['mm','Media mañana'],['alm','Almuerzo'],['mer','Merienda'],['cen','Cena'],['dor','Antes de dormir']];
 const GROUP6=[['cer','Cereales, raíces y plátanos'],['fv','Frutas y verduras'],['lac','Lácteos'],['pro','Carnes, huevos y leguminosas'],['gra','Grasas'],['azu','Azúcares']];
 const GROUPS=GROUP6.concat([['beb','Bebidas'],['sup','Suplementos']]);
-const FAMN={rec:'Recipiente personal (500 ml)',vas:'Vaso personal (250 ml)',pal:'Palma de la mano',pun:'Puño',cda:'Cucharada sopera (15 ml)',cdta:'Cucharadita (5 ml)',ud:'Unidades y porciones',old:'Otras porciones'};
+const FAMN={rec:'Recipiente personal (500 ml)',vas:'Vaso personal (250 ml)',pal:'Palma de la mano',pun:'Puño o puñado',cda:'Cucharada sopera (15 ml)',cdta:'Cucharadita (5 ml)',ud:'Unidades y porciones',old:'Otras porciones'};
 const ACT={sed:['Sedentario (casi sin ejercicio)',1.2],lig:['Ligero (1–3 días por semana)',1.375],mod:['Moderado (3–5 días por semana)',1.55],alto:['Alto (6–7 días por semana)',1.725],muy:['Muy alto (doble jornada o trabajo físico)',1.9]};
 
 /* ---------- datos ---------- */
@@ -140,19 +140,27 @@ function vDia(){
   return h+`</div></section><h2 class="dh">${esc(cap(fmt(day,{weekday:'long',day:'numeric',month:'long'})))}</h2>`+dayView(day);
 }
 function protOk(d){return sum(entriesOn(d)).p>=.9*targets(db.profile).prot&&entriesOn(d).length>0}
+let pd=7;
 function vProg(){
-  const t=targets(db.profile),ws=db.weights,days=[...Array(7)].map((_,i)=>addDays(today(),i-6)),tots=days.map(d=>sum(entriesOn(d))),lab=days.map(d=>DOW[parse(d).getDay()]);
+  const t=targets(db.profile),ws=db.weights,n=pd,days=[...Array(n)].map((_,i)=>addDays(today(),i-n+1)),tots=days.map(d=>sum(entriesOn(d))),wat=days.map(d=>db.water[d]||0);
+  const d7=[...Array(7)].map((_,i)=>addDays(today(),i-6));
+  const lab=days.map((d,i)=>n<=7?DOW[parse(d).getDay()]:(i%5===0||i===n-1?String(parse(d).getDate()):''));
   let streak=0,d=today();if(!protOk(d))d=addDays(d,-1);while(protOk(d)&&streak<400){streak++;d=addDays(d,-1)}
-  const done=days.filter(protOk).length;
+  const done=d7.filter(protOk).length;
   const rec=ws.filter(w=>diff(w.date,today())<=28);let rate=null;
   if(rec.length>=2&&diff(rec[0].date,rec[rec.length-1].date)>=6){const x0=parse(rec[0].date).getTime(),xs=rec.map(w=>(parse(w.date).getTime()-x0)/864e5),mx=xs.reduce((a,b)=>a+b)/xs.length,my=rec.reduce((a,w)=>a+w.kg,0)/rec.length;
     rate=xs.reduce((a,x,i)=>a+(x-mx)*(rec[i].kg-my),0)/xs.reduce((a,x)=>a+(x-mx)**2,0)*7}
   let hint='Registra tu peso al menos una vez por semana (misma hora, en ayunas) para ver tu ritmo.';
   if(rate!==null)hint=rate>.5?'Subes rápido (más de 0,5 kg por semana): parte de lo ganado puede ser grasa. Considera bajar 100–200 kcal.':rate<.1?'Casi no cambia tu peso. Si llevas 2 semanas así, prueba subir 100–200 kcal.':'Buen ritmo: entre 0,1 y 0,5 kg por semana es un rango orientativo para ganar músculo con poca grasa.';
   const last=ws[ws.length-1];
-  return`<h1>Progreso</h1><section class="card" style="margin-top:12px"><h2 style="margin-top:0">Peso</h2><form data-form="weight" class="row"><div class="grow"><input name="kg" type="number" step="0.1" min="35" max="250" required placeholder="kg de hoy" value="${last&&last.date===today()?last.kg:''}"></div><button class="pri">Guardar</button></form>${line(ws.slice(-30))}<div class="stat"><div><b>${last?nf(last.kg,1):'—'}</b><span>kg actual</span></div><div><b>${rate===null?'—':(rate>0?'+':'')+nf(rate,2)}</b><span>kg por semana</span></div></div><div class="hint">${hint}</div></section>
-  <section class="card"><h2 style="margin-top:0">Calorías · 7 días</h2>${bars(tots.map(x=>r0(x.k)),t.kcal,'#ffb870',lab)}</section>
-  <section class="card"><h2 style="margin-top:0">Proteína · 7 días</h2>${bars(tots.map(x=>r0(x.p)),t.prot,'#46c8b8',lab)}<div class="stat"><div><b>${done}/7</b><span>días con ≥90 % de la meta</span></div><div><b>${streak}</b><span>racha de días</span></div></div></section>`;
+  const ind=[['Calorías','kcal',tots.map(x=>r0(x.k)),t.kcal,'#ffb870'],['Proteína','g',tots.map(x=>r0(x.p)),t.prot,'#46c8b8'],['Carbohidratos','g',tots.map(x=>r0(x.c)),t.carb,'#f0b455'],['Grasas','g',tots.map(x=>r0(x.f)),t.fat,'#fa8f7a'],['Agua','ml',wat,t.water,'#6fb7ff']];
+  const avg=v=>{const a=v.filter(x=>x>0);return a.length?r0(a.reduce((x,y)=>x+y,0)/a.length):0};
+  const reg=v=>v.filter(x=>x>0).length;
+  const sumRows=ind.map(([nm,u,v,tg,col])=>{const a=avg(v),pc=tg?r0(a/tg*100):0;return`<div class="prow"><div class="ph"><b>${nm}</b><span class="mut">${a?nf(a)+' '+u+' · '+pc+' % de '+nf(tg):'sin registros'}</span></div><div class="bar"><i style="width:${Math.min(100,pc)}%;background:${col}"></i></div></div>`}).join('');
+  const charts=ind.map(([nm,u,v,tg,col])=>`<section class="card"><h2 style="margin-top:0">${nm} · ${n} días</h2>${bars(v,tg,col,lab)}<div class="stat"><div><b>${nf(avg(v))}</b><span>${u} promedio (días con registro)</span></div><div><b>${reg(v)}/${n}</b><span>días con registro</span></div></div></section>`).join('');
+  return`<h1>Progreso</h1><div class="chips" style="margin-top:12px"><button class="chip ${n===7?'on':''}" data-pd="7">7 días</button><button class="chip ${n===30?'on':''}" data-pd="30">30 días</button></div>
+  <section class="card" style="margin-top:12px"><h2 style="margin-top:0">Peso</h2><form data-form="weight" class="row"><div class="grow"><input name="kg" type="number" step="0.1" min="35" max="250" required placeholder="kg de hoy" value="${last&&last.date===today()?last.kg:''}"></div><button class="pri">Guardar</button></form>${line(ws.slice(-30))}<div class="stat"><div><b>${last?nf(last.kg,1):'—'}</b><span>kg actual</span></div><div><b>${rate===null?'—':(rate>0?'+':'')+nf(rate,2)}</b><span>kg por semana</span></div></div><div class="hint">${hint}</div></section>
+  <section class="card"><h2 style="margin-top:0">Resumen · ${n} días</h2>${sumRows}<div class="stat"><div><b>${done}/7</b><span>días con ≥90 % de la proteína</span></div><div><b>${streak}</b><span>racha de proteína</span></div></div></section>${charts}`;
 }
 function vPerfil(){
   const p=db.profile,t=targets(p),o=(arr,v)=>arr.map(([k,n])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${n}</option>`).join('');
@@ -180,7 +188,7 @@ function foodsList(){
   else if(A.flt==='rec')l=recents();
   else l=allFoods();
   if(A.grp)l=l.filter(f=>f.grp.includes(A.grp));
-  return l.slice(0,300);
+  return l.slice(0,600);
 }
 function resultsHtml(){
   const l=foodsList();
@@ -200,12 +208,20 @@ const unit=f=>f.u==='ml'?'ml':'g';
 function measuresOf(f){
   const out=(f.m||[]).map(x=>({l:x[0],a:x[1],v:x[2],fam:x[3],q:x[4],n:NOTES[x[5]]||''}));
   const have=new Set(out.map(x=>x.l));
-  (f.por||[]).forEach(p=>{if(!have.has(p[0]))out.push({l:String(p[0]),a:+p[1],v:0,fam:'old',q:'',n:''})});
+  const fam=new Set(out.map(x=>x.fam));
+  (f.por||[]).forEach(p=>{const l=String(p[0]);
+    if(have.has(l)||(fam.has('cdta')&&/cucharadita/i.test(l))||(fam.has('cda')&&/cucharada/i.test(l)&&!/cucharadita/i.test(l))||(fam.has('vas')&&/vaso/i.test(l)))return;
+    out.push({l:l,a:+p[1],v:0,fam:'old',q:'',n:''})});
   return out;
 }
 function defaultMeasure(ms){
-  for(const pref of ['½ recipiente','1 vaso','1 palma','1 cucharada sopera rasa (15 ml)']){const i=ms.findIndex(m=>m.l===pref);if(i>=0)return i}
-  const i=ms.findIndex(m=>/^1 /.test(m.l));return i>=0?i:0;
+  for(const pref of ['½ recipiente','1 vaso','1 palma']){const i=ms.findIndex(m=>m.l===pref);if(i>=0)return i}
+  const find=fn=>ms.findIndex(fn);let i;
+  if((i=find(m=>m.fam==='ud'&&/^1 /.test(m.l)))>=0)return i;
+  if((i=find(m=>m.fam==='pun'&&/^1 /.test(m.l)))>=0)return i;
+  if((i=find(m=>m.fam==='old'&&/^1 /.test(m.l)))>=0)return i;
+  if((i=find(m=>m.fam==='cda'))>=0)return i;
+  return 0;
 }
 const grams=()=>{if(A.gr!==''&&+A.gr>0)return+A.gr;const m=A.ms[A.port];return m?m.a*A.qty:0};
 function prevHtml(){
@@ -272,7 +288,7 @@ function toast(msg,action,fn){
   t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,action?6000:2500);
 }
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-fav],[data-food],[data-tab],[data-add],[data-ent],[data-flt],[data-grp],[data-port],[data-act],[data-water],[data-repeat],[data-month],[data-pick],#fab');
+  const el=e.target.closest('[data-fav],[data-food],[data-tab],[data-add],[data-ent],[data-flt],[data-grp],[data-port],[data-act],[data-water],[data-repeat],[data-month],[data-pick],[data-pd],#fab');
   if(!el){if(e.target.id==='sheet')closeSheet();return}
   const d=el.dataset;
   if(d.fav!==undefined){
@@ -293,6 +309,7 @@ document.addEventListener('click',e=>{
   else if(d.repeat){const date=viewDate();entriesOn(addDays(date,-1)).filter(x=>x.meal===d.repeat).forEach(x=>db.log.push({...x,id:uid(),date}));save();toast('Copiado de ayer')}
   else if(d.month){const x=parse(month+'-01');x.setMonth(x.getMonth()+ +d.month);month=iso(x).slice(0,7);render()}
   else if(d.pick){day=d.pick;render()}
+  else if(d.pd){pd=+d.pd;render()}
   else act(d.act);
 });
 function mealNow(){const h=new Date().getHours();return h<9?0:h<12?1:h<15?2:h<18?3:h<21?4:5}

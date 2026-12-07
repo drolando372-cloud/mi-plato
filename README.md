@@ -15,7 +15,7 @@ Gasto: Mifflin-St Jeor × actividad. Meta = gasto + superávit (editable). Prote
 unos 0,25 g/kg por comida y 30–40 g antes de dormir. Grasas 25 % de las calorías; carbohidratos, el resto.
 
 ## Datos de alimentos
-- Catálogo de 118 alimentos y 180 equivalencias domésticas (ver `INFORME_INTEGRACION.md`). Datos en `datos/`; `python3 tools/generar_catalogo.py` regenera `foods.js`.
+- Catálogo de 265 alimentos con medidas domésticas (paquete v1 + ampliación v2; ver `INFORME_INTEGRACION.md` e `INFORME_AMPLIACION_V2.md`). `python3 tools/generar_catalogo.py` regenera `foods.js`.
 
 ## Aún no incluido
 Escáner de códigos de barras, búsqueda en Open Food Facts, fotos de comidas, más alimentos de la TCAC.

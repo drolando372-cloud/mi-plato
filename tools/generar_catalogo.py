@@ -3,6 +3,8 @@
 Uso:  python3 tools/generar_catalogo.py
 No modifica ningún valor nutricional: solo copia, mapea categorías/fuentes y agrupa medidas."""
 import json, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'datos'))
+import ampliacion_v2 as V2   # medidas y alimentos añadidos en la versión 2
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 d = json.load(open(os.path.join(RAIZ, 'datos', 'MiPlato_datos_nutricionales_v1.json'), encoding='utf-8'))
@@ -40,6 +42,11 @@ por_food = {}
 for e in d['equivalencias']:
     por_food.setdefault(e['id_alimento'], []).append(e)
 
+NOTA_V2 = 'Medida estimada (v2): peso o densidad aproximados; valida con tu porción habitual o la etiqueta.'
+NOTA_PALMA = 'Palma ≈ 90 g de alimento cocido comestible; el tamaño de la mano cambia el peso. Medida estimada (v2).'
+def filas(rows):
+    return [[l, g, v, f, 'C', nota(NOTA_PALMA if f == 'pal' else NOTA_V2)] for l, g, v, f in rows]
+FS_V2 = 'Referencia aproximada v2 (valores típicos de tablas USDA/ICBF y etiquetas; verificar con la etiqueta)'
 out = []
 ids = set()
 for c in d['catalogo']:
@@ -47,7 +54,13 @@ for c in d['catalogo']:
     m = [[e['medida'], e['gramos_o_ml'], e['volumen_ml'] or 0, fam(e['medida']), e['confianza'][:3].strip(' ·'), nota(e['nota'])] for e in por_food.get(c['id'], [])]
     out.append({'id': c['id'], 'name': c['alimento'], 'grp': grupos(c), 'k': c['kcal_100'], 'p': c['proteina_100_g'],
                 'f': c['grasa_100_g'], 'c': c['carbohidratos_100_g'], 'u': c['unidad_base'], 's': fuente(c['fuente']),
-                'q': c['calidad'][:1], 'fs': c['fuente'], 'obs': c['observacion'], 'por': c['porciones_previas'], 'm': m})
+                'q': c['calidad'][:1], 'fs': c['fuente'], 'obs': c['observacion'], 'por': c['porciones_previas'], 'm': m or filas(V2.EXTRA.get(c['id'], []))})
+for (i, nom, cg, k, p, f, ch, u, rows) in V2.NUEVOS:
+    assert i not in ids, 'id repetido ' + i; ids.add(i)
+    out.append({'id': i, 'name': nom, 'grp': [x for n, x in CATS if n in cg], 'k': k, 'p': p, 'f': f, 'c': ch, 'u': u, 's': 'R', 'q': 'C',
+                'fs': FS_V2, 'obs': 'Alimento agregado en la versión 2: valores aproximados; la etiqueta del producto real prevalece.', 'por': [], 'm': filas(rows)})
+faltan = [o['id'] for o in out if not o['m'] and not o['por']]
+assert not faltan, 'sin medidas: %s' % faltan
 
 enc = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
 txt = """'use strict';
